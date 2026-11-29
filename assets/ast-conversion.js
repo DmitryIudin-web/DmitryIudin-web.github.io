@@ -1352,6 +1352,8 @@
   // Shared phone-only quote form. Native receiver bindings are copied from
   // the Audi A5L Tilda twin whose delivery the owner confirmed.
   function installUniversalQuoteForm() {
+    // Parts keeps its full native Tilda request and configured email receiver.
+    if (path() === '/zapchasti') return;
     if (window.__astUniversalQuote) { window.__astUniversalQuote.mount(); return; }
     var bindings = ['7276e623a45a50dd178179e21426028e','c72bf547c9097a2f8ebc4c382f5942ac','f0b3ef2e0259fbb3e9a3d8b69e12c83d','94faeba672cf847b6b5818c51163a1bd','210e33c45a404507cadd487eaf0595a8'];
     var record, nativeForm, modal, lastFocus, active = null, loading = null, serial = 0;
