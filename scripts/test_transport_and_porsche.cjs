@@ -36,8 +36,10 @@ async function main(){
       {name:'zeekr-9x',url:'/zeekr-9x?utm_source=ast_test',open:async p=>{
         if(await p.locator('#zeekr-9x-review').count()){
           const review=p.frameLocator('#zeekr-9x-review');
-          await review.getByRole('heading',{name:'ZEEKR 9X',exact:true}).waitFor();
-          await review.getByRole('link',{name:'Рассчитать ZEEKR 9X'}).click();
+          // Exercise the hero entry point; the cabin section repeats the same CTA.
+          const hero=review.locator('section.hero');
+          await hero.getByRole('heading',{name:'ZEEKR 9X',exact:true}).waitFor();
+          await hero.getByRole('link',{name:'Рассчитать ZEEKR 9X',exact:true}).click();
         }else if(p.viewportSize().width>=980){
           await p.locator('.ast-sticky-cta--desktop.ast-sticky-cta--visible .ast-sticky-cta__fab').click();
           await p.locator('.ast-sticky-cta--desktop .ast-sticky-cta__item--request').click();
