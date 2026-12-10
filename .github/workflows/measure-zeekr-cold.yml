@@ -1,0 +1,17 @@
+name: Measure ZEEKR cold opening
+on:
+  push:
+    branches: ['codex/zeekr-9x-cold-start-qa']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/measure-zeekr-cold.cjs
+          sparse-checkout-cone-mode: false
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: node scripts/measure-zeekr-cold.cjs
