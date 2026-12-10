@@ -58,6 +58,9 @@ async function openSpecifications(){
  if(!specificationsReady)specificationsReady=prepareSpecifications().catch(error=>{specsDialog?.remove();specsDialog=undefined;specificationsReady=undefined;throw error;});
  await specificationsReady;if(!specsDialog.open)specsDialog.showModal();
 }
+if (location.hash === '#specifications') {
+  openSpecifications().catch(() => { location.hash = 'section-1'; });
+}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const expandedPlayer=document.createElement('dialog');
 expandedPlayer.className='expanded-player';
@@ -120,6 +123,11 @@ if(sequence){const canvas=q('canvas',sequence),ctx=canvas.getContext('2d'),area=
  let dragX;area.style.touchAction='pan-y';area.addEventListener('pointerdown',e=>{dragX=e.clientX;area.setPointerCapture(e.pointerId);});area.addEventListener('pointermove',e=>{if(dragX===undefined)return;const delta=e.clientX-dragX;if(Math.abs(delta)>=20){const count=content.sequence.imgData[color].imgNumber;frame=(frame+(delta>0?-1:1)+count)%count;dragX=e.clientX;draw();}});area.addEventListener('pointerup',()=>dragX=undefined);area.addEventListener('pointercancel',()=>dragX=undefined);area.tabIndex=0;area.setAttribute('role','slider');area.setAttribute('aria-label','360° кузова: стрелки влево и вправо');area.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();frame=(frame+(e.key==='ArrowRight'?1:-1)+36)%36;draw();}});addEventListener('resize',draw);draw();
 }
 const videos=qa('video').filter(v=>v.querySelector('source[src]'));
+const heroVideo=q('.banner video');
+if (heroVideo) {
+  heroVideo.addEventListener('playing', () => heroVideo.classList.add('has-played'));
+  heroVideo.addEventListener('error', () => heroVideo.classList.remove('has-played'));
+}
 const inView=new Set(),manualPaused=new WeakSet();
 videos.forEach(v=>{v.muted=true;v.defaultMuted=true;v.playsInline=true;v.preload='none';if(!v.poster&&content.videoPosters[v.querySelector('source')?.getAttribute('src')])v.poster=content.videoPosters[v.querySelector('source')?.getAttribute('src')];
  const controls=document.createElement('div');controls.className='media-controls';for(const [label,fn,short] of [['Воспроизвести / пауза',()=>{if(v.paused){manualPaused.delete(v);v.play().catch(()=>{controls.dataset.error='Видео не удалось запустить';});}else{manualPaused.add(v);v.pause();}},'Смотреть'],['Звук',()=>v.muted=!v.muted,'Звук'],['На весь экран',()=>expandVideo(v),'Экран']]){const b=document.createElement('button');b.type='button';const full=document.createElement('span');full.className='control-label-long';full.textContent=label;const compact=document.createElement('span');compact.className='control-label-short';compact.textContent=short;b.append(full,compact);actionable(b,fn,label);if(short==='Смотреть'){const sync=()=>compact.textContent=v.paused?'Смотреть':'Пауза';v.addEventListener('play',sync);v.addEventListener('pause',sync);}controls.append(b);}v.parentElement.append(controls);v.addEventListener('error',()=>{controls.dataset.error='Видео не удалось загрузить';});

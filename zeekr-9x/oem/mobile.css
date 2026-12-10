@@ -198,3 +198,40 @@
  .specs-dialog .spec-scroll .spec-option-images :is(.spec-image-name,.spec-image-description){font-size:14px!important;line-height:1.45}
  .specs-dialog .spec-scroll .spec-footnotes{padding:20px 0;font-size:14px}
 }
+
+/* Readable model navigation and a photographic first frame, even before video playback. */
+#app .ast-header-quote {display:none}
+#app .banner > .bg {background:#24282b url("../photos/exterior.webp") center / cover no-repeat}
+#app .banner > .bg video:not(.has-played) {opacity:0}
+#app .banner .middle-content .title {font-family:Arial,Helvetica,sans-serif!important}
+#app .banner [data-action="quote"] {display:inline-flex!important;justify-content:center;align-items:center;min-height:46px!important;min-width:0!important;width:auto!important;padding:10px 20px!important;font:700 16px/1.35 Arial,Helvetica,sans-serif!important;border-radius:4px!important}
+@media(min-width:801px) {
+  #app .navigation {display:flex;align-items:stretch;background:#fff!important;color:#191c20!important;border-bottom:1px solid #d5d8d8}
+  #app .ast-oem-bar {flex:none;min-height:60px;padding:0 16px;background:#fff;color:#161a1c}
+  #app .ast-back {display:inline-flex;align-items:center;min-height:44px;font:600 14px/1.35 Arial,sans-serif}
+  #app .navigation .navigation-car {flex:1;min-width:0;margin:0!important}
+  #app .navigation .navigation-car-container {min-height:60px!important;padding:0 14px!important;gap:14px}
+  #app .navigation-car-main > .title,#app .navigation-car-main > .line {display:none}
+  #app .navigation .anchorlist {display:flex;align-items:center;gap:12px!important;overflow-x:auto;min-width:0;scrollbar-width:thin}
+  #app .navigation .anchorlist-item {display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;flex:none;font:500 14px/1.35 Arial,sans-serif!important;opacity:1!important;color:#343a3e!important}
+  #app .navigation .toolbar-item-link {display:flex;align-items:center;justify-content:center;min-height:44px;font:600 14px/1.35 Arial,sans-serif!important}
+  #app .navigation .toolbar-item {height:auto!important;min-height:44px;margin:0!important;padding:0 10px!important}
+  #app .navigation .toolbar-item:empty {display:none}
+  #app .navigation .toolbar-item.button {border-radius:4px!important;padding:0 15px!important}
+  #app .banner {position:relative;height:clamp(420px,64vh,760px)!important;min-height:0!important}
+  #app .banner > .bg,#app .banner > .bg video {width:100%;height:100%!important;object-fit:cover}
+  #app .banner .mask {background:linear-gradient(90deg,rgba(10,14,17,.8),rgba(10,14,17,.2) 53%,transparent)!important;opacity:1}
+  #app .banner .middle-content {left:clamp(28px,5vw,90px)!important;right:auto!important;top:auto!important;bottom:clamp(40px,7vw,100px)!important;transform:none!important;width:min(510px,50%)!important;text-align:left!important;align-items:flex-start!important;color:#fff!important}
+  #app .banner .middle-content .title {font-size:clamp(54px,6.8vw,108px)!important;line-height:1!important;letter-spacing:-.05em!important}
+  #app .banner .middle-content .desc {font:400 clamp(18px,1.8vw,25px)/1.4 Arial,sans-serif!important;margin-top:12px}
+  #app .banner .button-group {display:flex!important;justify-content:flex-start!important;margin-top:22px!important}
+}
+@media(max-width:800px) {
+  #app .ast-oem-bar {gap:8px;flex-wrap:wrap}
+  #app .ast-header-quote {display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-left:auto;color:#fff!important;font-size:14px!important;text-decoration:underline}
+}
+@media(max-width:395px) {
+  #app .ast-oem-bar {padding-inline:10px;gap:6px}
+  #app .ast-oem-bar .ast-back,#app .ast-oem-bar .ast-header-quote {font-size:13px!important}
+  #app .navigation #mobile-menu {min-width:74px;padding-inline:8px}
+}
