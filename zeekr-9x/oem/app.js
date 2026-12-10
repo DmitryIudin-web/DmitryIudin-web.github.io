@@ -1,5 +1,4 @@
 const root=document.querySelector('#app');
-const content=await fetch('./content.json').then(r=>{if(!r.ok)throw Error('Missing content');return r.json();});
 const setScale=()=>{document.documentElement.style.fontSize=document.documentElement.clientWidth/10+'px';};
 setScale();addEventListener('resize',setScale);
 const q=(s,e=root)=>e.querySelector(s),qa=(s,e=root)=>[...e.querySelectorAll(s)];
@@ -58,10 +57,21 @@ async function openSpecifications(){
  if(!specificationsReady)specificationsReady=prepareSpecifications().catch(error=>{specsDialog?.remove();specsDialog=undefined;specificationsReady=undefined;throw error;});
  await specificationsReady;if(!specsDialog.open)specsDialog.showModal();
 }
-if (location.hash === '#specifications') {
-  openSpecifications().catch(() => { location.hash = 'section-1'; });
-}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+if (document.body.hasAttribute('data-comparison-only')) {
+  const status=document.getElementById('compare-status');
+  try {
+    await openSpecifications();
+    status.hidden=true;
+    specsDialog.addEventListener('close', () => location.replace('../index.html?v=20261210-fast'));
+  } catch {
+    status.textContent='Не удалось загрузить таблицу. Обновите страницу или вернитесь к обзору модели.';
+  }
+} else {
+  if (location.hash === '#specifications') {
+    openSpecifications().catch(() => { location.hash = 'section-1'; });
+  }
+const content=await fetch('./content.json').then(r=>{if(!r.ok)throw Error('Missing content');return r.json();});
 const expandedPlayer=document.createElement('dialog');
 expandedPlayer.className='expanded-player';
 const closePlayer=document.createElement('button');closePlayer.type='button';closePlayer.textContent='Закрыть видео';
@@ -143,3 +153,5 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&sectionMenu
 document.addEventListener('click',event=>{if(!nav.contains(event.target))closeMobileMenu();});
 qa('[data-action]',nav).forEach(el=>el.addEventListener('click',closeMobileMenu));
 qa('img').forEach(img=>{if(!img.alt)img.alt=img.closest('[data-section]')?.querySelector('.title,.top-desc')?.textContent.trim()||'ZEEKR 9X';});
+
+}

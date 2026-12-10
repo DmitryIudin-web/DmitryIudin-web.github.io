@@ -227,7 +227,7 @@
   #app .banner .button-group {display:flex!important;justify-content:flex-start!important;margin-top:22px!important}
 }
 @media(max-width:800px) {
-  #app .ast-oem-bar {gap:8px;flex-wrap:wrap}
+  #app.oem-9x .ast-oem-bar {display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
   #app .ast-header-quote {display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-left:auto;color:#fff!important;font-size:14px!important;text-decoration:underline}
 }
 @media(max-width:395px) {

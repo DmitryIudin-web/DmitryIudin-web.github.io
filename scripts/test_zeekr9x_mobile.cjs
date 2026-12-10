@@ -12,7 +12,7 @@ const OUT = path.resolve('artifacts/zeekr9x-mobile');
 const overrides = new Set([
   '/assets/ast-conversion.css',
   '/zeekr-9x/index.html', '/zeekr-9x/review.css', '/zeekr-9x/review.js',
-  '/zeekr-9x/oem/index.html', '/zeekr-9x/oem/ru.css', '/zeekr-9x/oem/mobile.css',
+  '/zeekr-9x/oem/index.html', '/zeekr-9x/oem/compare.html', '/zeekr-9x/oem/ru.css', '/zeekr-9x/oem/mobile.css',
   '/zeekr-9x/oem/app.js', '/zeekr-9x/oem/content.json',
   '/zeekr-9x/oem/specifications.html', '/zeekr-9x/oem/specification-data.json',
 ]);
@@ -281,6 +281,14 @@ async function baseline(browser) {
     const overview = await open(page);
     result.stages.short = await metrics(currentFrame(page, false));
     await shot(page, 'baseline-390', 'short');
+    await overview.getByRole('link', {name:'Сравнить комплектации'}).click();
+    const directTable = overview.locator('dialog[open]');
+    await directTable.waitFor({state:'visible'});
+    assert.equal(await directTable.locator('.parameterList-item').count(), 277);
+    assert.equal(await overview.locator('video').count(), 0, 'comparison loads independently of the media review');
+    await directTable.getByRole('button', {name:'Закрыть характеристики'}).click();
+    await overview.locator('.hero h1').waitFor({state:'visible'});
+    result.directComparison = true;
     const frame = await fullOverview(page, overview);
     result.stages.full = await metrics(frame);
     await shot(page, 'baseline-390', 'full');
