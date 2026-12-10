@@ -235,3 +235,7 @@
   #app .ast-oem-bar .ast-back,#app .ast-oem-bar .ast-header-quote {font-size:13px!important}
   #app .navigation #mobile-menu {min-width:74px;padding-inline:8px}
 }
+
+@media (max-width:800px) {
+  #app .banner > .bg {background-image:url("../photos/exterior-mobile.webp")}
+}

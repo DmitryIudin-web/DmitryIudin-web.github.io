@@ -36,7 +36,19 @@ function configureMobileSpecifications(dialog,data){
 async function prepareSpecifications(){
  if(!specsDialog){
   const read=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Missing specification resource: '+url);return r;});
-  const [markup,data]=await Promise.all([read('./specifications.html').then(r=>r.text()),read('./specification-data.json').then(r=>r.json())]);
+  const template = document.getElementById('spec-styles');
+  const stylesReady = template ? Promise.all([...template.content.querySelectorAll('link')].map(source => {
+    const existing = document.querySelector('link[data-spec-css][href="' + source.getAttribute('href') + '"]');
+    if (existing && existing.sheet) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const link = source.cloneNode();
+      link.dataset.specCss = '';
+      link.onload = resolve;
+      link.onerror = () => { link.remove(); reject(new Error('Cannot load specification styles')); };
+      template.before(link);
+    });
+  })) : Promise.resolve();
+  const [markup,data]=await Promise.all([read('./specifications.html').then(r=>r.text()),read('./specification-data.json').then(r=>r.json()),stylesReady]);
   specsDialog=document.createElement('dialog');specsDialog.className='specs-dialog';
   specsDialog.innerHTML='<button class="dialog-close" type="button">Закрыть характеристики</button><h2>Характеристики ZEEKR 9X</h2><p>Рынок Китая · данные производителя на 3 октября 2026 года. <span class="spec-help-desktop">Для сравнения версий прокрутите таблицу по горизонтали.</span><span class="spec-help-mobile">Выберите версию, чтобы посмотреть её оснащение.</span></p><div class="spec-scroll">'+markup+'</div>';
   document.body.append(specsDialog);q('.dialog-close',specsDialog).addEventListener('click',()=>specsDialog.close());
@@ -71,7 +83,7 @@ if (document.body.hasAttribute('data-comparison-only')) {
   if (location.hash === '#specifications') {
     openSpecifications().catch(() => { location.hash = 'section-1'; });
   }
-const content=await fetch('./content.json').then(r=>{if(!r.ok)throw Error('Missing content');return r.json();});
+
 const expandedPlayer=document.createElement('dialog');
 expandedPlayer.className='expanded-player';
 const closePlayer=document.createElement('button');closePlayer.type='button';closePlayer.textContent='Закрыть видео';
@@ -103,6 +115,14 @@ addEventListener('scroll',()=>{if(!scheduled){scheduled=true;requestAnimationFra
 function activePanel(section,index){
  const panels=qa('.container > .bg',section);panels.forEach((p,i)=>{p.classList.toggle('active',i===index);p.setAttribute('aria-hidden',String(i!==index));});
 }
+mobileMenu.addEventListener('click', event => {
+ const open = sectionMenu.classList.toggle('mobile-open');
+ event.currentTarget.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&sectionMenu.classList.contains('mobile-open')){closeMobileMenu();mobileMenu.focus();}});
+document.addEventListener('click',event=>{if(!nav.contains(event.target))closeMobileMenu();});
+qa('[data-action]',nav).forEach(el=>el.addEventListener('click',closeMobileMenu));
+const content=await fetch('./content.json').then(r=>{if(!r.ok)throw Error('Missing content');return r.json();});
 for(const section of qa('[data-section]')){
  if(!q('.bg.active',section)&&q('.bg',section))q('.bg',section).classList.add('active');
  const source=content.sections[Number(section.dataset.section)]?.source||{};
@@ -112,7 +132,7 @@ for(const section of qa('[data-section]')){
   const select=i=>{tabs.forEach((t,j)=>{t.classList.toggle('active',j===i);t.setAttribute('aria-pressed',String(j===i));});activePanel(section,i);const item=list[i];
     const target=q('.tabs-content',section)||q('.tabs-4',section);
     if(target){rich(q('.sub-title',target),item.name||item.subTitle);rich(q('.sub-desc',target),item.desc||item.subDesc);let tips=q('.sub-tips',target);if(!tips&&(item.tips||item.subTips)){tips=document.createElement('div');tips.className='sub-tips';target.append(tips);}rich(tips,item.tips||item.subTips);}
-    const fg=q('.content-bg',section);if(fg&&item.contentImgUrl){let image=q('img',fg);if(!image){image=document.createElement('img');fg.append(image);}image.src=item.contentImgUrl;image.alt=item.subTitle||'ZEEKR 9X';}
+    const fg=q('.content-bg',section);if(fg&&item.contentImgUrl){let image=q('img',fg);if(!image){image=document.createElement('img');image.loading='lazy';image.decoding='async';fg.append(image);}image.src=item.contentImgUrl;image.alt=item.subTitle||'ZEEKR 9X';}
   };
   tabs.forEach((t,i)=>actionable(t,()=>select(i),list[i]?.name||list[i]?.subTitle));select(0);
  }
@@ -139,19 +159,25 @@ if (heroVideo) {
   heroVideo.addEventListener('error', () => heroVideo.classList.remove('has-played'));
 }
 const inView=new Set(),manualPaused=new WeakSet();
-videos.forEach(v=>{v.muted=true;v.defaultMuted=true;v.playsInline=true;v.preload='none';if(!v.poster&&content.videoPosters[v.querySelector('source')?.getAttribute('src')])v.poster=content.videoPosters[v.querySelector('source')?.getAttribute('src')];
+const mobileScreen = matchMedia('(max-width:800px), (pointer:coarse)');
+function allowAutoplay() {
+  return !mobileScreen.matches && !reduced.matches && !navigator.connection?.saveData;
+}
+const posterObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    const video = entry.target;
+    const poster = video.dataset.poster || content.videoPosters[video.querySelector('source').getAttribute('src')];
+    if (poster) video.poster = poster;
+    posterObserver.unobserve(video);
+  }
+}, {rootMargin:'320px 0px'});
+videos.forEach(v=>{v.muted=true;v.defaultMuted=true;v.playsInline=true;v.preload='none';if(v!==heroVideo)posterObserver.observe(v);
  const controls=document.createElement('div');controls.className='media-controls';for(const [label,fn,short] of [['Воспроизвести / пауза',()=>{if(v.paused){manualPaused.delete(v);v.play().catch(()=>{controls.dataset.error='Видео не удалось запустить';});}else{manualPaused.add(v);v.pause();}},'Смотреть'],['Звук',()=>v.muted=!v.muted,'Звук'],['На весь экран',()=>expandVideo(v),'Экран']]){const b=document.createElement('button');b.type='button';const full=document.createElement('span');full.className='control-label-long';full.textContent=label;const compact=document.createElement('span');compact.className='control-label-short';compact.textContent=short;b.append(full,compact);actionable(b,fn,label);if(short==='Смотреть'){const sync=()=>compact.textContent=v.paused?'Смотреть':'Пауза';v.addEventListener('play',sync);v.addEventListener('pause',sync);}controls.append(b);}v.parentElement.append(controls);v.addEventListener('error',()=>{controls.dataset.error='Видео не удалось загрузить';});
 });
-const videoObserver=new IntersectionObserver(entries=>{for(const entry of entries){const v=entry.target;if(entry.isIntersecting)inView.add(v);else inView.delete(v);const panel=v.closest('.bg');const visible=entry.isIntersecting&&(!panel||panel.classList.contains('active'))&&!document.hidden;if(!visible)v.pause();else if(!reduced.matches&&!manualPaused.has(v))v.play().catch(()=>{});}},{threshold:.25});videos.forEach(v=>videoObserver.observe(v));
-const stateObserver=new MutationObserver(()=>{videos.forEach(v=>{const p=v.closest('.bg');if(p&&!p.classList.contains('active'))v.pause();else if(inView.has(v)&&!manualPaused.has(v)&&!reduced.matches&&!document.hidden)v.play().catch(()=>{});});});stateObserver.observe(root,{attributes:true,subtree:true,attributeFilter:['class']});
+const videoObserver=new IntersectionObserver(entries=>{for(const entry of entries){const v=entry.target;if(entry.isIntersecting)inView.add(v);else inView.delete(v);const panel=v.closest('.bg');const visible=entry.isIntersecting&&(!panel||panel.classList.contains('active'))&&!document.hidden;if(!visible)v.pause();else if(allowAutoplay()&&!manualPaused.has(v))v.play().catch(()=>{});}},{threshold:.25});videos.forEach(v=>videoObserver.observe(v));
+const stateObserver=new MutationObserver(()=>{videos.forEach(v=>{const p=v.closest('.bg');if(p&&!p.classList.contains('active'))v.pause();else if(inView.has(v)&&!manualPaused.has(v)&&allowAutoplay()&&!document.hidden)v.play().catch(()=>{});});});stateObserver.observe(root,{attributes:true,subtree:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)videos.forEach(v=>v.pause());});
-mobileMenu.addEventListener('click', event => {
- const open = sectionMenu.classList.toggle('mobile-open');
- event.currentTarget.setAttribute('aria-expanded', String(open));
-});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&sectionMenu.classList.contains('mobile-open')){closeMobileMenu();mobileMenu.focus();}});
-document.addEventListener('click',event=>{if(!nav.contains(event.target))closeMobileMenu();});
-qa('[data-action]',nav).forEach(el=>el.addEventListener('click',closeMobileMenu));
 qa('img').forEach(img=>{if(!img.alt)img.alt=img.closest('[data-section]')?.querySelector('.title,.top-desc')?.textContent.trim()||'ZEEKR 9X';});
 
 }
