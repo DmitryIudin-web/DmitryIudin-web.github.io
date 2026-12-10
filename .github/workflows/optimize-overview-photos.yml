@@ -1,0 +1,27 @@
+name: Optimize existing overview photographs
+on:
+  push:
+    branches: ['codex/zeekr-9x-media-waterfall']
+    paths: ['scripts/build-preview-9x-photos.py']
+permissions: {}
+jobs:
+  photo:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          sparse-checkout: |
+            zeekr-9x/photos
+            scripts/build-preview-9x-photos.py
+          sparse-checkout-cone-mode: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/ast-photo"
+          "$RUNNER_TEMP/ast-photo/bin/pip" install 'Pillow==11.3.0'
+          "$RUNNER_TEMP/ast-photo/bin/python" scripts/build-preview-9x-photos.py
+          git add -- zeekr-9x/photos
+          git diff --cached --quiet && exit 0
+          git -c user.name="AutoNDS site build" -c user.email="actions@users.noreply.github.com" commit -m "Optimize overview photos while preserving the original files"
+          git push origin HEAD:"${GITHUB_REF_NAME}"
