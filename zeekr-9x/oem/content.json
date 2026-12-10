@@ -216,7 +216,6 @@
           "routePath": "/toReserve?modelInfoId=10&modelYearCode=GMY_9X_01",
           "url": ""
         },
-        "ossUrl": "https://zeekrlife-oss.zeekrlife.com/frontend/zeekrlife-official-pc/image/zeekr9x/modelCar/2026",
         "frameIndex": 0,
         "imgData": [
           {
@@ -1673,7 +1672,6 @@
       "routePath": "/toReserve?modelInfoId=10&modelYearCode=GMY_9X_01",
       "url": ""
     },
-    "ossUrl": "https://zeekrlife-oss.zeekrlife.com/frontend/zeekrlife-official-pc/image/zeekr9x/modelCar/2026",
     "frameIndex": 0,
     "imgData": [
       {

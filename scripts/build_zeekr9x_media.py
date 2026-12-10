@@ -1,5 +1,4 @@
 """Build responsive copies from the site's original 9X media (Pillow and ffmpeg)."""
-import argparse
 import json
 import re
 import subprocess
@@ -48,6 +47,9 @@ def mobile_video(path):
 def build():
     data_file = OEM / 'content.json'
     data = json.loads(data_file.read_text())
+    data['sequence'].pop('ossUrl', None)
+    for section in data['sections']:
+        section['source'].pop('ossUrl', None)
     frames = set(data['frames'].values())
     photos = {}
     videos = {}

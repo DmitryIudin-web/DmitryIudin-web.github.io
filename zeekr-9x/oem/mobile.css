@@ -239,3 +239,9 @@
 @media (max-width:800px) {
   #app .banner > .bg {background-image:url("../photos/exterior-mobile.webp")}
 }
+
+/* Keep the explicit play action discoverable on a paused desktop poster. */
+@media (min-width:801px) {
+  #app .banner > .bg:not(:has(.has-played)) .media-controls,
+  #app .bg:focus-within .media-controls {opacity:1}
+}
