@@ -29,7 +29,7 @@ async function waitForPublication() {
   const files = [
     'assets/ast-conversion.css',
     'zeekr-9x/index.html', 'zeekr-9x/review.css', 'zeekr-9x/review.js',
-    'zeekr-9x/oem/index.html', 'zeekr-9x/oem/mobile.css', 'zeekr-9x/oem/app.js',
+    'zeekr-9x/oem/index.html', 'zeekr-9x/oem/mobile.css', 'zeekr-9x/oem/app.js', 'zeekr-9x/oem/content.json',
   ];
   const api = await request.newContext({ timeout: 20000 });
   let pending = files;
@@ -61,7 +61,11 @@ async function makeContext(browser, width, candidate) {
     reducedMotion: 'reduce',
     serviceWorkers: 'block',
   });
-  const network = { blockedMutations: 0, failedOwnResources: [], allowedVideo: HERO_VIDEO, mediaRequests: [], blockedMedia: [], failedMedia: [], mediaResponses: [] };
+  const media = JSON.parse(fs.readFileSync('zeekr-9x/oem/content.json','utf8'));
+  const mobileHero = media.mobileVideos?.[heroSource[1]];
+  const allowedHero = width <= 800 && mobileHero && (DEPLOYED || candidate)
+    ? new URL(mobileHero, PAGES + '/zeekr-9x/oem/index.html').href : HERO_VIDEO;
+  const network = { blockedMutations: 0, failedOwnResources: [], allowedVideo: allowedHero, mediaRequests: [], blockedMedia: [], failedMedia: [], mediaResponses: [] };
   context.on('requestfailed', req => {
     if (req.resourceType() === 'media') network.failedMedia.push({ url: req.url(), reason: req.failure()?.errorText });
   });
@@ -100,13 +104,13 @@ async function makeContext(browser, width, candidate) {
     if (/mc\.yandex\.|googletagmanager\.|google-analytics\./i.test(req.url())) return route.abort();
     if (req.resourceType() === 'media') {
       network.mediaRequests.push({ url: req.url(), range: req.headers()['range'] || null });
-      if (url.origin + url.pathname !== HERO_VIDEO) {
+      if (url.origin + url.pathname !== allowedHero) {
         network.blockedMedia.push(req.url());
         return route.abort();
       }
     }
     if (candidate && !DEPLOYED && url.origin === PAGES &&
-        /^\/zeekr-9x\/oem\/media\/[0-9a-f]{16}\.(?:webp|mp4)$/.test(pathname)) {
+        /^\/zeekr-9x\/oem\/(?:mobile\/)?(?:media|posters)\/[0-9a-f]{16}\.(?:webp|mp4)$/.test(pathname)) {
       const file = path.resolve('.' + pathname);
       const range = req.headers().range?.match(/^bytes=(\d+)-(\d*)$/);
       if (range && pathname.endsWith('.mp4')) {
@@ -423,6 +427,8 @@ async function candidate(browser, width) {
         const v = document.querySelector('.banner video');
         return v && !v.paused && v.readyState >= 2 && v.currentTime > 0.05;
       }, null, { timeout: 30000 });
+      const actual = await video.evaluate(v => v.currentSrc);
+      assert.equal(actual, network.allowedVideo, 'the selected video matches the viewport');
       result.heroVideoPlayable = true;
     } catch (error) {
       result.heroVideoPlayable = false;
