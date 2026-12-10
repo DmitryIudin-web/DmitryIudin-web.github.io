@@ -96,6 +96,21 @@ async function makeContext(browser, width, candidate) {
         return route.abort();
       }
     }
+    if (candidate && !DEPLOYED && url.origin === PAGES &&
+        /^\/zeekr-9x\/oem\/media\/[0-9a-f]{16}\.(?:webp|mp4)$/.test(pathname)) {
+      const file = path.resolve('.' + pathname);
+      const range = req.headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+      if (range && pathname.endsWith('.mp4')) {
+        const bytes = fs.readFileSync(file);
+        const first = Number(range[1]);
+        const last = range[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
+        if (first > last) return route.fulfill({ status: 416, headers: { 'Content-Range': 'bytes */' + bytes.length } });
+        return route.fulfill({ status: 206, contentType: 'video/mp4',
+          headers: { 'Content-Range': `bytes ${first}-${last}/${bytes.length}`, 'Accept-Ranges': 'bytes' },
+          body: bytes.subarray(first, last + 1) });
+      }
+      return route.fulfill({ path: file });
+    }
     return route.continue();
   });
   return { context, network };
