@@ -1,0 +1,26 @@
+name: Check public AutoNDS layouts
+on:
+  push:
+    branches: [codex/zeekr-9x-site-review-qa]
+permissions:
+  contents: read
+jobs:
+  public-layouts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: scripts/viewport-audit.cjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: node scripts/viewport-audit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-layout-review
+          path: audit-artifacts/
+          retention-days: 7
