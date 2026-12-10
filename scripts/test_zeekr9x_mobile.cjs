@@ -81,6 +81,15 @@ async function makeContext(browser, width, candidate) {
       return route.abort();
     }
     const url = new URL(req.url());
+    if (candidate && !DEPLOYED && url.origin === SITE && url.pathname === '/zeekr-9x' && req.isNavigationRequest()) {
+      const response = await route.fetch();
+      const shell = await response.text();
+      const start = shell.indexOf('<!-- Replace the ZEEKR 9X overview');
+      const end = shell.indexOf('<script data-ast-oem-tracking', start);
+      assert.ok(start >= 0 && end > start, 'expected review block and tracking boundary');
+      const fragment = fs.readFileSync('zeekr-9x/tilda-fragment.txt', 'utf8');
+      return route.fulfill({ response, body: shell.slice(0, start) + fragment + shell.slice(end) });
+    }
     let pathname = url.pathname;
     if (pathname === '/zeekr-9x/') pathname += 'index.html';
     const ownOverride = overrides.has(pathname) && (url.origin === PAGES ||
@@ -135,7 +144,8 @@ async function open(page) {
 }
 
 function currentFrame(page, oem) {
-  const frame = page.frames().find(f => f.url().startsWith(PAGES + '/zeekr-9x/') && f.url().includes('/oem/') === oem);
+  const frame = page.frames().find(f => f.parentFrame() === page.mainFrame() && (f.url().startsWith(PAGES + '/zeekr-9x/') || f.url() === 'about:srcdoc'));
+  assert.ok(frame && frame.url().includes('/oem/') === oem, 'expected review navigation');
   assert.ok(frame, 'expected ZEEKR review frame');
   return frame;
 }
