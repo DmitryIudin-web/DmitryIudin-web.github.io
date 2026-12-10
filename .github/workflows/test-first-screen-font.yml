@@ -1,0 +1,18 @@
+name: Test 9X first-screen font requests
+on:
+  push:
+    branches: ['codex/zeekr-9x-media-waterfall']
+    paths: ['scripts/probe-9x-font.cjs']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/probe-9x-font.cjs
+          sparse-checkout-cone-mode: false
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: node scripts/probe-9x-font.cjs
