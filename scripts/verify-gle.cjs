@@ -29,12 +29,20 @@ async function run(width,index) {
     console.log('SPEED',JSON.stringify({width,index,btn,photo,size,rows,bytes:rows.reduce((s,r)=>s+r.bytes,0)}));
     if(index===1||width>800){
       await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+      assert.equal(size[0],1060);
+      assert.ok(size[2].startsWith('data:image/avif'));
+      assert.equal(await base.locator('img[data-gle-src]').count(),29);
       const actions=base.locator('.hero .cta a');
       await actions.first().click();
       await page.waitForFunction(()=>!!document.querySelector('dialog[open] form')||location.hash==='#contact'||(document.querySelector('#contact')?.getBoundingClientRect().top<innerHeight),null,{timeout:10000});
       const modal=page.locator('dialog[open]');
       const form=await modal.count()?'dialog':'contacts';
       if(await modal.count()) await page.keyboard.press('Escape');
+      const deferred=['.fin > img','.reach > img','.usp-img img','#hl-rail .card img'];
+      for (const sel of deferred) {
+        const im=base.locator(sel).first();await im.scrollIntoViewIfNeeded();
+        await page.waitForFunction(sel=>document.querySelector(sel).naturalWidth>0,sel,{timeout:10000});
+      }
       const gallery=[];
       for(const id of ['g-ext','g-int']){
         const main=base.locator('#'+id+' > img');const tabs=base.locator('#'+id+' .thumbs button');
@@ -46,6 +54,7 @@ async function run(width,index) {
       await base.locator('#eq-grid button').first().click();
       await base.locator('#dlg[open] img').evaluate(im=>im.decode());await base.locator('.dlg-x').click();
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+      assert.equal(overflow,0);assert.deepEqual(gallery,[5,4]);assert.equal(cards,56);
       console.log('TEST', JSON.stringify({width,form,gallery,cards,overflow}));
     }
   } finally {await browser.close()}
