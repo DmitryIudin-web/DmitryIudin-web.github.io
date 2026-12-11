@@ -19,8 +19,13 @@ async function run(width,index) {
     cdp.on('Network.responseReceived',e=>{const r=net.get(e.requestId);if(r){r.status=e.response.status;r.type=e.type;r.size=e.response.headers['content-length']||e.response.headers['Content-Length'];}});
     cdp.on('Network.dataReceived',e=>{const r=net.get(e.requestId);if(r) r.bytes+=e.encodedDataLength});
     cdp.on('Network.loadingFinished',e=>{const r=net.get(e.requestId);if(r){r.bytes=e.encodedDataLength;r.end=t()}});
-    await page.goto(URL_GLE,{waitUntil:'commit',timeout:45000});
-    await base.locator('.hero .cta a').first().waitFor({state:'visible'});
+    page.on('requestfailed',r=>{if(['stylesheet','document','script'].includes(r.resourceType())) console.log('PROBLEM',r.resourceType(),new URL(r.url()).pathname.slice(-55),r.failure()?.errorText)});
+    page.on('response',r=>{if(r.status()>=400&&r.request().resourceType()!=='image')console.log('STATUS',r.status(),new URL(r.url()).pathname.slice(-70))});
+    const doc=await page.goto(URL_GLE,{waitUntil:'commit',timeout:45000});
+    console.log('DOC',width,index,doc.status(),t());
+    try{await base.locator('.hero .cta a').first().waitFor({state:'visible',timeout:17000})}catch(e){
+      console.log('STALL',await page.title(), new URL(page.url()).pathname,await base.count(),[...net.values()].filter(x=>!x.end).map(x=>x.url.slice(-45)));throw e;
+    }
     const btn=t();
     const size=await hero.evaluate(async i=>{await i.decode();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return [i.naturalWidth,i.naturalHeight,i.currentSrc.slice(0,27)]});
     const photo=t();
