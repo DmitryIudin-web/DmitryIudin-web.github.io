@@ -1,0 +1,18 @@
+name: GLE public page QA
+on:
+  push:
+    branches: ['codex/gle-delivery-qa']
+    paths: ['scripts/verify-gle.cjs','.github/workflows/verify-gle.yml']
+permissions:
+  contents: read
+jobs:
+  speed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/verify-gle.cjs
+          sparse-checkout-cone-mode: false
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: node scripts/verify-gle.cjs
